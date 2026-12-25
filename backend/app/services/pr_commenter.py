@@ -1,5 +1,6 @@
 """Generate PR comment markdown for security posture delta."""
 from typing import List, Dict, Any
+import sqlite3
 from backend.app.core.database import db
 from backend.app.models.schemas import Finding
 
@@ -9,8 +10,11 @@ def generate_pr_comment(before_scan_id: str, after_scan_id: str) -> str:
     Returns a markdown string suitable for GitHub PR comments, including score delta,
     resolved findings, and newly introduced regressions.
     """
-    before_scan = db.get_scan(before_scan_id)
-    after_scan = db.get_scan(after_scan_id)
+    try:
+        before_scan = db.get_scan(before_scan_id)
+        after_scan = db.get_scan(after_scan_id)
+    except sqlite3.OperationalError:
+        raise ValueError("One or both scan IDs not found")
 
     if not before_scan or not after_scan:
         raise ValueError("One or both scan IDs not found")
